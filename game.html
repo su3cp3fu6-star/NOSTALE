@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>像素勇者傳說：覺醒之路（五關地獄競速版）</title>
+<title>像素勇者傳說：覺醒之路（五王地獄競速版）</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -55,9 +55,15 @@
   #timer-panel.urgent { border-color: #ff3333; animation: pulse 0.8s infinite; }
   #timer-panel.urgent #timer-text { color: #ff4d4d; }
   @keyframes pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
-  #zone-panel { position: absolute; top: 12px; right: 12px; background: rgba(15, 15, 25, 0.85); border: 2px solid #8c7a6b; padding: 6px 14px; font-size: 13px; font-weight: 900; color: #ff6b6b; text-shadow: 1px 1px 0 #000; box-shadow: 2px 2px 0 #000; pointer-events: none; z-index: 10; text-align: right; }
+  #zone-panel { position: absolute; top: 12px; right: 12px; background: rgba(15, 15, 25, 0.85); border: 2px solid #8c7a6b; padding: 6px 14px; font-size: 13px; font-weight: 900; color: #ff6b6b; text-shadow: 1px 1px 0 #000; box-shadow: 2px 2px 0 #000; z-index: 10; text-align: right; }
   #zone-sub { font-size: 10px; color: #ccc; font-weight: 500; margin-top: 2px; }
   #best-hud { font-size: 11px; color: #ffd700; margin-top: 4px; font-weight: 700; }
+  #pause-btn {
+    margin-top: 6px; width: 100%; background: #333; color: #ffd700;
+    border: 1px solid #d4af37; padding: 3px 8px; font-size: 11px; font-weight: 900;
+    cursor: pointer;
+  }
+  #pause-btn:hover { background: #4a4a4a; }
   #skill-bar { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10; pointer-events: none; }
   .skill-slot { width: 68px; height: 68px; background: rgba(15, 15, 25, 0.9); border: 2px solid #6b5b4e; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 2px 2px 0 #000; }
   .skill-slot.unlocked { border-color: #d4af37; }
@@ -89,9 +95,9 @@
   <canvas id="gameCanvas" width="960" height="640"></canvas>
   <div id="hud">
     <div class="hud-panel">
-      <div class="hud-header"><span id="hud-lv">LV.1 像素勇者</span><span id="hud-atk">ATK 16</span></div>
-      <div class="bar-row"><span class="bar-label">HP</span><div class="bar-bg"><div id="hp-fill" class="bar-fill hp-fill" style="width:100%"></div><div id="hp-text" class="bar-text">120 / 120</div></div></div>
-      <div class="bar-row"><span class="bar-label">MP</span><div class="bar-bg"><div id="mp-fill" class="bar-fill mp-fill" style="width:100%"></div><div id="mp-text" class="bar-text">70 / 70</div></div></div>
+      <div class="hud-header"><span id="hud-lv">LV.1 像素勇者</span><span id="hud-atk">ATK 18</span></div>
+      <div class="bar-row"><span class="bar-label">HP</span><div class="bar-bg"><div id="hp-fill" class="bar-fill hp-fill" style="width:100%"></div><div id="hp-text" class="bar-text">130 / 130</div></div></div>
+      <div class="bar-row"><span class="bar-label">MP</span><div class="bar-bg"><div id="mp-fill" class="bar-fill mp-fill" style="width:100%"></div><div id="mp-text" class="bar-text">75 / 75</div></div></div>
       <div class="bar-row"><span class="bar-label">XP</span><div class="bar-bg"><div id="exp-fill" class="bar-fill exp-fill" style="width:0%"></div><div id="exp-text" class="bar-text">0 / 45</div></div></div>
     </div>
   </div>
@@ -103,11 +109,12 @@
     <div id="zone-name">1. 翠綠草原</div>
     <div id="zone-sub">向北推進，突破五道關卡！</div>
     <div id="best-hud">🏆 最佳紀錄：尚無</div>
+    <button id="pause-btn" onclick="togglePause()">⏸ 暫停 (P)</button>
   </div>
   <div id="banner"></div>
   <div id="boss-hud">
-    <div id="boss-name">☠ 暗黑龍王・巴哈姆特 (LV.15 地獄形態) ☠</div>
-    <div id="boss-bar-bg"><div id="boss-bar-fill"></div><div id="boss-hp-text">8500 / 8500</div></div>
+    <div id="boss-name">☠ 守關 BOSS ☠</div>
+    <div id="boss-bar-bg"><div id="boss-bar-fill"></div><div id="boss-hp-text">0 / 0</div></div>
   </div>
   <div id="skill-bar">
     <div class="skill-slot unlocked" id="slot-j"><span class="skill-key">J / 空</span><span class="skill-icon">⚔️</span><span class="skill-name">斬擊</span></div>
@@ -118,11 +125,16 @@
   </div>
   <div id="title-screen" class="overlay-screen">
     <h1>像素勇者傳說：覺醒之路</h1>
-    <div class="difficulty-badge">🔥 五關地獄競速版（限時 04:00） 🔥</div>
+    <div class="difficulty-badge">🔥 五王地獄競速版（樹木實體障礙＋限時 04:00） 🔥</div>
     <div id="title-best" class="best-badge">🏆 最佳通關紀錄：尚無紀錄</div>
-    <p>穿越 <strong>翠綠草原 → 幽暗密林 → 灼熱火山 → 極寒冰淵 → 魔王祭壇</strong> 五大關卡！<br>你必須在 <strong>4 分鐘</strong> 內擊殺擁有 <strong>8,500 HP</strong> 的暗黑龍王，超時即判定失敗！</p>
+    <p>五個關卡<strong>每關皆有專屬守關 BOSS</strong>，所有樹木與岩柱皆為<strong>實體障礙物</strong>！<br>在 <strong>4 分鐘</strong> 內連斬五王並擊倒 <strong>9,500 HP</strong> 的暗黑龍王，刷新你的最佳紀錄！</p>
     <button class="btn" onclick="startGame()">開始競速挑戰</button>
-    <div class="controls-hint">移動：<span>WASD / 方向鍵</span> ｜ 普攻：<span>空白鍵 / J</span> ｜ 技能：<span>1 / 2 / 3 / 4</span></div>
+    <div class="controls-hint">移動：<span>WASD / 方向鍵</span> ｜ 普攻：<span>空白鍵 / J</span> ｜ 技能：<span>1 / 2 / 3 / 4</span> ｜ 暫停：<span>P / ESC</span></div>
+  </div>
+  <div id="pause-screen" class="overlay-screen" style="display:none; background:rgba(8,8,14,0.72);">
+    <h1 style="color:#ffd700;">⏸ 遊戲暫停</h1>
+    <p>休息一下，隨時按 <strong>P / ESC</strong> 或點擊按鈕繼續挑戰。</p>
+    <button class="btn" onclick="togglePause()">繼續遊戲</button>
   </div>
   <div id="gameover-screen" class="overlay-screen" style="display:none;">
     <h1 id="gameover-title" style="color:#ff4d4d;">勇者倒下了...</h1>
@@ -171,32 +183,25 @@
     win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f, 0.18, 'square', 0.1), i * 110))
   };
 
-  // 五關縱向大地圖 (每關 900px 高，共 4500px)
   const WORLD_W = 1280, WORLD_H = 4500;
-  const TIME_LIMIT = 240; // 4 分鐘倒數限制
-  const BEST_KEY = 'pixel_rpg_hell_best_time';
+  const TIME_LIMIT = 240;
+  const BEST_KEY = 'pixel_rpg_5boss_best_time';
 
   function formatTime(sec) {
     const s = Math.max(0, Math.floor(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
-  function getBestTime() {
-    const v = localStorage.getItem(BEST_KEY);
-    return v ? Number(v) : null;
-  }
+  function getBestTime() { const v = localStorage.getItem(BEST_KEY); return v ? Number(v) : null; }
   function updateBestUI() {
     const best = getBestTime();
-    const txt = best !== null ? `🏆 最佳紀錄：${formatTime(best)}` : '🏆 最佳紀錄：尚無';
-    document.getElementById('best-hud').textContent = txt;
+    document.getElementById('best-hud').textContent = best !== null ? `🏆 最佳紀錄：${formatTime(best)}` : '🏆 最佳紀錄：尚無';
     document.getElementById('title-best').textContent = best !== null ? `🏆 最佳通關紀錄：${formatTime(best)}（剩餘 ${formatTime(TIME_LIMIT - best)}）` : '🏆 最佳通關紀錄：尚無紀錄';
   }
   updateBestUI();
 
   let state = 'title', keys = {}, cam = { x: 320, y: 3860 }, shakeTime = 0, shakeMag = 0, bannerTimer = 0;
   let gameTime = 0, remainingTime = TIME_LIMIT, killCount = 0;
-  let player, enemies, projectiles, hazards, particles, floatTexts, trees, boss = null, bossTriggered = false;
+  let player, enemies, bosses, projectiles, hazards, particles, floatTexts, trees;
 
   const SKILL_UNLOCKS = {
     1: { lv: 2, name: '旋風斬', mp: 15, cd: 3.0 },
@@ -219,22 +224,48 @@
   }
 
   function getZone(y) {
-    if (y > 3600) return 'meadow';   // 第 1 關：翠綠草原
-    if (y > 2700) return 'forest';   // 第 2 關：幽暗密林
-    if (y > 1800) return 'volcano';  // 第 3 關：灼熱火山 (新增)
-    if (y > 900)  return 'ice';      // 第 4 關：極寒冰淵 (新增)
-    return 'altar';                  // 第 5 關：魔王祭壇
+    if (y > 3600) return 'meadow';
+    if (y > 2700) return 'forest';
+    if (y > 1800) return 'volcano';
+    if (y > 900)  return 'ice';
+    return 'altar';
   }
 
   function generateDecor() {
     trees = [];
     for (let y = 120; y < WORLD_H - 120; y += 110) {
       for (let x = 80; x < WORLD_W - 80; x += 130) {
-        if (Math.abs(x - WORLD_W / 2) < 160) continue;
+        // 保持中央石板路與各關 BOSS 區寬敞可通
+        if (Math.abs(x - WORLD_W / 2) < 165) continue;
         if (y < 760 && Math.abs(x - WORLD_W / 2) < 420) continue;
-        if (Math.random() < 0.68) trees.push({ x: x + (Math.random() * 40 - 20), y: y + (Math.random() * 40 - 20), zone: getZone(y) });
+        if (Math.random() < 0.7) {
+          trees.push({
+            x: x + (Math.random() * 34 - 17),
+            y: y + (Math.random() * 34 - 17),
+            r: 22, // 實體碰撞半徑
+            zone: getZone(y)
+          });
+        }
       }
     }
+  }
+
+  // 圓形障礙物推擠碰撞解析
+  function resolveTreeCollisions(entity) {
+    for (const t of trees) {
+      const dx = entity.x - t.x;
+      const dy = entity.y - t.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = entity.r + t.r;
+      if (dist < minDist) {
+        const nx = dist === 0 ? 1 : dx / dist;
+        const ny = dist === 0 ? 0 : dy / dist;
+        entity.x = t.x + nx * minDist;
+        entity.y = t.y + ny * minDist;
+      }
+    }
+    entity.x = Math.max(40, Math.min(WORLD_W - 40, entity.x));
+    entity.y = Math.max(40, Math.min(WORLD_H - 40, entity.y));
   }
 
   function createEnemy(type, x, y) {
@@ -253,35 +284,46 @@
 
   function spawnInitialEnemies() {
     enemies = [];
-    // 第 1 關：翠綠草原 (3600 ~ 4500)
+    // 1. 翠綠草原
     enemies.push(createEnemy('slime', WORLD_W / 2 - 120, WORLD_H - 260));
     enemies.push(createEnemy('slime', WORLD_W / 2 + 130, WORLD_H - 290));
-    for (let i = 0; i < 8; i++) enemies.push(createEnemy('slime', 200 + Math.random() * (WORLD_W - 400), 3720 + Math.random() * 580));
-    for (let i = 0; i < 6; i++) enemies.push(createEnemy('goblin', 200 + Math.random() * (WORLD_W - 400), 3620 + Math.random() * 480));
+    for (let i = 0; i < 6; i++) enemies.push(createEnemy('slime', 200 + Math.random() * (WORLD_W - 400), 3760 + Math.random() * 520));
+    for (let i = 0; i < 5; i++) enemies.push(createEnemy('goblin', 200 + Math.random() * (WORLD_W - 400), 3680 + Math.random() * 440));
+    // 2. 幽暗密林
+    for (let i = 0; i < 6; i++) enemies.push(createEnemy('skeleton', 180 + Math.random() * (WORLD_W - 360), 2860 + Math.random() * 620));
+    for (let i = 0; i < 4; i++) enemies.push(createEnemy('knight', 220 + Math.random() * (WORLD_W - 440), 2780 + Math.random() * 480));
+    // 3. 灼熱火山
+    for (let i = 0; i < 5; i++) enemies.push(createEnemy('flame', 180 + Math.random() * (WORLD_W - 360), 1960 + Math.random() * 620));
+    for (let i = 0; i < 3; i++) enemies.push(createEnemy('golem', 220 + Math.random() * (WORLD_W - 440), 1880 + Math.random() * 480));
+    // 4. 極寒冰淵
+    for (let i = 0; i < 5; i++) enemies.push(createEnemy('wraith', 180 + Math.random() * (WORLD_W - 360), 1060 + Math.random() * 620));
+    for (let i = 0; i < 3; i++) enemies.push(createEnemy('icelord', 220 + Math.random() * (WORLD_W - 440), 980 + Math.random() * 480));
 
-    // 第 2 關：幽暗密林 (2700 ~ 3600)
-    for (let i = 0; i < 7; i++) enemies.push(createEnemy('skeleton', 180 + Math.random() * (WORLD_W - 360), 2820 + Math.random() * 680));
-    for (let i = 0; i < 5; i++) enemies.push(createEnemy('knight', 220 + Math.random() * (WORLD_W - 440), 2760 + Math.random() * 520));
-
-    // 第 3 關：灼熱火山 (1800 ~ 2700)
-    for (let i = 0; i < 6; i++) enemies.push(createEnemy('flame', 180 + Math.random() * (WORLD_W - 360), 1920 + Math.random() * 680));
-    for (let i = 0; i < 4; i++) enemies.push(createEnemy('golem', 220 + Math.random() * (WORLD_W - 440), 1860 + Math.random() * 520));
-
-    // 第 4 關：極寒冰淵 (900 ~ 1800)
-    for (let i = 0; i < 6; i++) enemies.push(createEnemy('wraith', 180 + Math.random() * (WORLD_W - 360), 1020 + Math.random() * 680));
-    for (let i = 0; i < 4; i++) enemies.push(createEnemy('icelord', 220 + Math.random() * (WORLD_W - 440), 960 + Math.random() * 520));
-
-    // 第 5 關：魔王祭壇護衛
-    enemies.push(createEnemy('icelord', WORLD_W / 2 - 150, 820));
-    enemies.push(createEnemy('golem', WORLD_W / 2 + 150, 820));
-
-    // Boss：8,500 HP 地獄暗黑龍王
-    boss = { name: '暗黑龍王・巴哈姆特', x: WORLD_W / 2, y: 320, r: 48, hp: 8500, maxHp: 8500, atk: 78, speed: 115, exp: 999, hitFlash: 0, patternTimer: 1.6, state: 'idle', chargeDir: { x: 0, y: 0 }, chargeTime: 0, enraged: false };
+    // 五關專屬守關 BOSS
+    bosses = [
+      { id: 1, name: '巨型劇毒史萊姆王', zone: 'meadow', x: WORLD_W / 2, y: 3740, r: 36, hp: 1400, maxHp: 1400, atk: 36, speed: 95, exp: 320, color: '#24a83b', projColor: '#4dff4d', hitFlash: 0, patternTimer: 1.8, state: 'idle', chargeDir: { x: 0, y: 0 }, chargeTime: 0, enraged: false, triggered: false, isFinal: false, minY: 3600, maxY: 4400 },
+      { id: 2, name: '暗影骷髏將軍', zone: 'forest', x: WORLD_W / 2, y: 2840, r: 38, hp: 2400, maxHp: 2400, atk: 48, speed: 112, exp: 520, color: '#b5b5c2', projColor: '#cc66ff', hitFlash: 0, patternTimer: 1.7, state: 'idle', chargeDir: { x: 0, y: 0 }, chargeTime: 0, enraged: false, triggered: false, isFinal: false, minY: 2700, maxY: 3580 },
+      { id: 3, name: '熔岩巨像領主', zone: 'volcano', x: WORLD_W / 2, y: 1940, r: 42, hp: 3800, maxHp: 3800, atk: 62, speed: 105, exp: 780, color: '#cc3300', projColor: '#ff7711', hitFlash: 0, patternTimer: 1.6, state: 'idle', chargeDir: { x: 0, y: 0 }, chargeTime: 0, enraged: false, triggered: false, isFinal: false, minY: 1800, maxY: 2680 },
+      { id: 4, name: '極寒冰晶女王', zone: 'ice', x: WORLD_W / 2, y: 1040, r: 40, hp: 5200, maxHp: 5200, atk: 72, speed: 128, exp: 1100, color: '#0099ff', projColor: '#99f0ff', hitFlash: 0, patternTimer: 1.5, state: 'idle', chargeDir: { x: 0, y: 0 }, chargeTime: 0, enraged: false, triggered: false, isFinal: false, minY: 900, maxY: 1780 },
+      { id: 5, name: '暗黑龍王・巴哈姆特', zone: 'altar', x: WORLD_W / 2, y: 320, r: 48, hp: 9500, maxHp: 9500, atk: 84, speed: 118, exp: 9999, color: '#4a143d', projColor: '#ff2244', hitFlash: 0, patternTimer: 1.5, state: 'idle', chargeDir: { x: 0, y: 0 }, chargeTime: 0, enraged: false, triggered: false, isFinal: true, minY: 80, maxY: 850 }
+    ];
   }
+
+  window.togglePause = function() {
+    if (state === 'playing') {
+      state = 'paused';
+      document.getElementById('pause-screen').style.display = 'flex';
+    } else if (state === 'paused') {
+      state = 'playing';
+      document.getElementById('pause-screen').style.display = 'none';
+      last = performance.now();
+    }
+  };
 
   window.startGame = function() {
     initAudio();
     document.getElementById('title-screen').style.display = 'none';
+    document.getElementById('pause-screen').style.display = 'none';
     document.getElementById('gameover-screen').style.display = 'none';
     document.getElementById('victory-screen').style.display = 'none';
     document.getElementById('boss-hud').style.display = 'none';
@@ -291,9 +333,9 @@
     cam.x = Math.max(0, Math.min(WORLD_W - canvas.width, player.x - canvas.width / 2));
     cam.y = Math.max(0, Math.min(WORLD_H - canvas.height, player.y - canvas.height / 2));
     projectiles = []; hazards = []; particles = []; floatTexts = [];
-    bossTriggered = false; gameTime = 0; remainingTime = TIME_LIMIT; killCount = 0;
+    gameTime = 0; remainingTime = TIME_LIMIT; killCount = 0;
     generateDecor(); spawnInitialEnemies(); updateHUD(); updateBestUI();
-    showBanner('五關地獄競速開始！限時 04:00！', 2.8);
+    showBanner('五王地獄競速開始！限時 04:00！', 2.8);
     state = 'playing';
   };
 
@@ -301,7 +343,7 @@
     while (player.exp >= player.nextExp) {
       player.exp -= player.nextExp; player.lv++;
       player.nextExp = Math.floor(player.nextExp * 1.4 + 35);
-      player.maxHp += 42; player.maxMp += 20; player.atk += 10;
+      player.maxHp += 44; player.maxMp += 20; player.atk += 11;
       player.hp = player.maxHp; player.mp = player.maxMp;
       sfx.levelup(); spawnParticles(player.x, player.y, '#ffd700', 24, 150);
       spawnFloatText(player.x, player.y - 34, `LEVEL UP! LV.${player.lv}`, '#ffd700', 18);
@@ -321,8 +363,8 @@
   function damagePlayer(amount, knockX = 0, knockY = 0) {
     if (player.invuln > 0 || state !== 'playing') return;
     player.hp = Math.max(0, player.hp - amount); player.invuln = 0.45; player.hitFlash = 0.2;
-    player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + knockX));
-    player.y = Math.max(40, Math.min(WORLD_H - 40, player.y + knockY));
+    player.x += knockX; player.y += knockY;
+    resolveTreeCollisions(player);
     sfx.hurt(); addShake(7, 0.18); spawnFloatText(player.x, player.y - 24, `-${amount}`, '#ff4d4d', 16); spawnParticles(player.x, player.y, '#ff4d4d', 8, 80);
     if (player.hp <= 0) triggerGameOver('dead');
   }
@@ -330,22 +372,25 @@
   function damageEnemy(e, amount, isBoss = false) {
     e.hp -= amount; e.hitFlash = 0.14; sfx.hit();
     spawnFloatText(e.x + (Math.random() * 16 - 8), e.y - e.r - 6, `${amount}`, '#fff', 14);
-    spawnParticles(e.x, e.y, isBoss ? '#ff6633' : e.color, 6, 70);
+    spawnParticles(e.x, e.y, isBoss ? e.projColor : e.color, 6, 70);
     if (e.hp <= 0) {
       if (isBoss) {
-        addShake(16, 0.7); spawnParticles(e.x, e.y, '#ff4422', 45, 220); sfx.win(); state = 'victory';
-        const clearTime = Math.floor(gameTime);
-        const oldBest = getBestTime();
-        let recordMsg = '';
-        if (oldBest === null || clearTime < oldBest) {
-          localStorage.setItem(BEST_KEY, String(clearTime));
-          recordMsg = ' 🎉 刷新最佳通關紀錄！';
+        addShake(16, 0.6); spawnParticles(e.x, e.y, '#ff4422', 40, 220);
+        if (e.isFinal) {
+          sfx.win(); state = 'victory';
+          const clearTime = Math.floor(gameTime);
+          const oldBest = getBestTime();
+          const recordMsg = (oldBest === null || clearTime < oldBest)
+            ? (localStorage.setItem(BEST_KEY, String(clearTime)), ' 🎉 刷新最佳通關紀錄！')
+            : `（最佳紀錄：${formatTime(oldBest)}）`;
+          updateBestUI();
+          document.getElementById('victory-stats').textContent = `通關等級 LV.${player.lv} ｜ 擊殺魔物 ${killCount} 隻 ｜ 通關時間 ${formatTime(clearTime)}${recordMsg}`;
+          document.getElementById('victory-screen').style.display = 'flex';
         } else {
-          recordMsg = `（最佳紀錄：${formatTime(oldBest)}）`;
+          killCount++; player.exp += e.exp;
+          showBanner(`⚔ 擊敗守關王「${e.name}」！+${e.exp} XP ⚔`, 2.6);
+          checkLevelUp();
         }
-        updateBestUI();
-        document.getElementById('victory-stats').textContent = `通關等級 LV.${player.lv} ｜ 擊殺魔物 ${killCount} 隻 ｜ 通關時間 ${formatTime(clearTime)}${recordMsg}`;
-        document.getElementById('victory-screen').style.display = 'flex';
       } else {
         killCount++; player.exp += e.exp; spawnParticles(e.x, e.y, '#ffd700', 10, 90);
         spawnFloatText(e.x, e.y - 10, `+${e.exp} XP`, '#66e06e', 13); checkLevelUp();
@@ -356,11 +401,12 @@
   function triggerAttack() {
     if (player.atkCd > 0) return;
     player.atkCd = 0.26; player.atkAnim = 0.18; sfx.slash();
-    const reach = 60, hitX = player.x + player.dirX * 36, hitY = player.y + player.dirY * 36;
+    const reach = 62, hitX = player.x + player.dirX * 36, hitY = player.y + player.dirY * 36;
     const dmg = Math.floor(player.atk * (0.9 + Math.random() * 0.25));
     enemies.forEach(e => { if (e.hp > 0 && Math.hypot(e.x - hitX, e.y - hitY) < reach + e.r) damageEnemy(e, dmg); });
-    if (boss && boss.hp > 0 && Math.hypot(boss.x - hitX, boss.y - hitY) < reach + boss.r) damageEnemy(boss, dmg, true);
+    bosses.forEach(b => { if (b.hp > 0 && Math.hypot(b.x - hitX, b.y - hitY) < reach + b.r) damageEnemy(b, dmg, true); });
   }
+
   function useSkill(num) {
     const info = SKILL_UNLOCKS[num];
     if (!info || player.lv < info.lv || player.cds[num] > 0 || player.mp < info.mp) return;
@@ -369,7 +415,7 @@
       player.spinAnim = 0.4; sfx.spin(); addShake(6, 0.2); spawnParticles(player.x, player.y, '#66ccff', 22, 160);
       const dmg = Math.floor(player.atk * 2.2);
       enemies.forEach(e => { if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < 120 + e.r) damageEnemy(e, dmg); });
-      if (boss && boss.hp > 0 && Math.hypot(boss.x - player.x, boss.y - player.y) < 120 + boss.r) damageEnemy(boss, dmg, true);
+      bosses.forEach(b => { if (b.hp > 0 && Math.hypot(b.x - player.x, b.y - player.y) < 120 + b.r) damageEnemy(b, dmg, true); });
     } else if (num === 2) {
       sfx.fire();
       projectiles.push({ fromPlayer: true, x: player.x + player.dirX * 20, y: player.y + player.dirY * 20, vx: player.dirX * 500, vy: player.dirY * 500, r: 12, dmg: Math.floor(player.atk * 2.6), color: '#ff6600', life: 1.5 });
@@ -381,12 +427,14 @@
       hazards.push({ type: 'player_thunder', x: player.x, y: player.y, r: 175, timer: 0.35, maxTimer: 0.35 });
       const dmg = Math.floor(player.atk * 4.0);
       enemies.forEach(e => { if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < 175 + e.r) damageEnemy(e, dmg); });
-      if (boss && boss.hp > 0 && Math.hypot(boss.x - player.x, boss.y - player.y) < 175 + boss.r) damageEnemy(boss, dmg, true);
+      bosses.forEach(b => { if (b.hp > 0 && Math.hypot(b.x - player.x, b.y - player.y) < 175 + b.r) damageEnemy(b, dmg, true); });
     }
   }
 
   window.addEventListener('keydown', e => {
-    const k = e.key.toLowerCase(); keys[k] = true;
+    const k = e.key.toLowerCase();
+    if (k === 'p' || k === 'escape') { togglePause(); return; }
+    keys[k] = true;
     if (state === 'playing') {
       if (k === ' ' || k === 'j') { e.preventDefault(); triggerAttack(); }
       if (['1', '2', '3', '4'].includes(k)) useSkill(Number(k));
@@ -408,7 +456,7 @@
     if (player.invuln > 0) player.invuln -= dt;
     if (player.hitFlash > 0) player.hitFlash -= dt;
     for (const k of [1, 2, 3, 4]) if (player.cds[k] > 0) player.cds[k] = Math.max(0, player.cds[k] - dt);
-    player.mp = Math.min(player.maxMp, player.mp + dt * 4.2);
+    player.mp = Math.min(player.maxMp, player.mp + dt * 4.5);
 
     let mx = 0, my = 0;
     if (keys['w'] || keys['arrowup']) my -= 1;
@@ -418,21 +466,20 @@
     if (mx || my) {
       const len = Math.hypot(mx, my); mx /= len; my /= len;
       player.dirX = mx; player.dirY = my;
-      player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + mx * player.speed * dt));
-      player.y = Math.max(40, Math.min(WORLD_H - 40, player.y + my * player.speed * dt));
+      player.x += mx * player.speed * dt;
+      player.y += my * player.speed * dt;
+      resolveTreeCollisions(player);
     }
 
     const zName = document.getElementById('zone-name'), zSub = document.getElementById('zone-sub');
     const zone = getZone(player.y);
-    if (zone === 'meadow') { zName.textContent = '1. 翠綠草原'; zName.style.color = '#7be07b'; zSub.textContent = '劇毒史萊姆與狂暴哥布林'; }
-    else if (zone === 'forest') { zName.textContent = '2. 幽暗密林'; zName.style.color = '#b388ff'; zSub.textContent = '小心骷髏骨箭與魔騎士'; }
-    else if (zone === 'volcano') { zName.textContent = '3. 灼熱火山'; zName.style.color = '#ff8833'; zSub.textContent = '熔岩火靈與黑曜石巨像！'; }
-    else if (zone === 'ice') { zName.textContent = '4. 極寒冰淵'; zName.style.color = '#66d9ff'; zSub.textContent = '霜寒亡靈與冰晶領主！'; }
-    else {
-      zName.textContent = '5. 魔王祭壇'; zName.style.color = '#ff4d4d'; zSub.textContent = '暗黑龍王領域';
-      if (!bossTriggered) { bossTriggered = true; sfx.bossRoar(); addShake(12, 0.6); showBanner('☠ 暗黑龍王・地獄形態覺醒！ ☠', 3.0); document.getElementById('boss-hud').style.display = 'block'; }
-    }
+    if (zone === 'meadow') { zName.textContent = '1. 翠綠草原'; zName.style.color = '#7be07b'; zSub.textContent = '王：巨型劇毒史萊姆王'; }
+    else if (zone === 'forest') { zName.textContent = '2. 幽暗密林'; zName.style.color = '#b388ff'; zSub.textContent = '王：暗影骷髏將軍'; }
+    else if (zone === 'volcano') { zName.textContent = '3. 灼熱火山'; zName.style.color = '#ff8833'; zSub.textContent = '王：熔岩巨像領主'; }
+    else if (zone === 'ice') { zName.textContent = '4. 極寒冰淵'; zName.style.color = '#66d9ff'; zSub.textContent = '王：極寒冰晶女王'; }
+    else { zName.textContent = '5. 魔王祭壇'; zName.style.color = '#ff4d4d'; zSub.textContent = '最終王：暗黑龍王'; }
 
+    // 小怪更新與碰撞
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hp <= 0) { enemies.splice(i, 1); continue; }
@@ -440,7 +487,11 @@
       if (e.atkCd > 0) e.atkCd -= dt;
       const dx = player.x - e.x, dy = player.y - e.y, dist = Math.hypot(dx, dy);
       if (dist < 440) {
-        if (dist > e.r + player.r - 2) { e.x += (dx / dist) * e.speed * dt; e.y += (dy / dist) * e.speed * dt; }
+        if (dist > e.r + player.r - 2) {
+          e.x += (dx / dist) * e.speed * dt;
+          e.y += (dy / dist) * e.speed * dt;
+          resolveTreeCollisions(e);
+        }
         if (['skeleton', 'knight', 'flame', 'golem', 'wraith', 'icelord'].includes(e.type) && dist < 380) {
           e.shootCd -= dt;
           if (e.shootCd <= 0) {
@@ -449,8 +500,7 @@
             const pColor = e.type === 'flame' || e.type === 'golem' ? '#ff5511' : (e.type === 'wraith' || e.type === 'icelord' ? '#66e0ff' : (e.type === 'knight' ? '#cc33ff' : '#e0e0e0'));
             const shots = (e.type === 'golem' || e.type === 'icelord') ? 2 : 1;
             for (let s = 0; s < shots; s++) {
-              const offset = shots === 2 ? (s === 0 ? -0.18 : 0.18) : 0;
-              const ang = Math.atan2(dy, dx) + offset;
+              const ang = Math.atan2(dy, dx) + (shots === 2 ? (s === 0 ? -0.18 : 0.18) : 0);
               projectiles.push({ fromPlayer: false, x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: e.type === 'golem' ? 12 : 9, dmg: Math.floor(e.atk * 0.78), color: pColor, life: 2.2 });
             }
           }
@@ -459,50 +509,85 @@
       if (dist < e.r + player.r + 4 && e.atkCd <= 0) { e.atkCd = 0.85; damagePlayer(e.atk, (dx / (dist || 1)) * 22, (dy / (dist || 1)) * 22); }
     }
 
-    if (boss && boss.hp > 0 && bossTriggered) {
-      if (boss.hitFlash > 0) boss.hitFlash -= dt;
-      if (!boss.enraged && boss.hp <= boss.maxHp * 0.5) {
-        boss.enraged = true; boss.speed = 155; sfx.bossRoar(); addShake(14, 0.7);
-        showBanner('🔥 暗黑龍王進入狂暴形態！全速猛攻！ 🔥', 3.0);
-        document.getElementById('boss-name').textContent = '☠ 狂暴暗黑龍王・巴哈姆特 (P2) ☠';
-      }
-      const dx = player.x - boss.x, dy = player.y - boss.y, dist = Math.hypot(dx, dy);
-      if (boss.state === 'charge') {
-        boss.chargeTime -= dt; const spd = boss.enraged ? 450 : 370;
-        boss.x = Math.max(80, Math.min(WORLD_W - 80, boss.x + boss.chargeDir.x * spd * dt));
-        boss.y = Math.max(80, Math.min(820, boss.y + boss.chargeDir.y * spd * dt));
-        if (boss.chargeTime <= 0) boss.state = 'idle';
-      } else {
-        if (dist > 60) { boss.x += (dx / dist) * boss.speed * dt; boss.y += (dy / dist) * boss.speed * dt; }
-        boss.patternTimer -= dt;
-        if (boss.patternTimer <= 0) {
-          boss.patternTimer = boss.enraged ? 1.5 : 2.2;
-          const roll = Math.random();
-          if (roll < 0.4) {
-            const count = boss.enraged ? 11 : 7, baseAngle = Math.atan2(dy, dx);
-            for (let i = 0; i < count; i++) {
-              const a = baseAngle + (i - (count - 1) / 2) * 0.2;
-              projectiles.push({ fromPlayer: false, x: boss.x, y: boss.y, vx: Math.cos(a) * (boss.enraged ? 330 : 265), vy: Math.sin(a) * (boss.enraged ? 330 : 265), r: 11, dmg: boss.enraged ? 60 : 46, color: '#ff2244', life: 3.0 });
+    // 五關 BOSS 更新與 AI
+    let activeBoss = null;
+    for (const b of bosses) {
+      if (b.hp <= 0) continue;
+      if (b.hitFlash > 0) b.hitFlash -= dt;
+      const dist = Math.hypot(player.x - b.x, player.y - b.y);
+      if (b.zone === zone || dist < 500) {
+        if (!b.triggered) {
+          b.triggered = true; sfx.bossRoar(); addShake(10, 0.5);
+          showBanner(`☠ 守關王「${b.name}」現身！ ☠`, 2.6);
+        }
+        activeBoss = b;
+        if (!b.enraged && b.hp <= b.maxHp * 0.5) {
+          b.enraged = true; b.speed *= 1.3; sfx.bossRoar(); addShake(12, 0.5);
+          showBanner(`🔥 ${b.name} 進入狂暴形態！ 🔥`, 2.4);
+        }
+        const dx = player.x - b.x, dy = player.y - b.y;
+        if (b.state === 'charge') {
+          b.chargeTime -= dt; const spd = b.enraged ? 430 : 350;
+          b.x += b.chargeDir.x * spd * dt; b.y += b.chargeDir.y * spd * dt;
+          resolveTreeCollisions(b);
+          if (b.chargeTime <= 0) b.state = 'idle';
+        } else {
+          if (dist > 60) {
+            b.x += (dx / dist) * b.speed * dt;
+            b.y += (dy / dist) * b.speed * dt;
+            b.y = Math.max(b.minY, Math.min(b.maxY, b.y));
+            resolveTreeCollisions(b);
+          }
+          b.patternTimer -= dt;
+          if (b.patternTimer <= 0) {
+            b.patternTimer = b.enraged ? 1.45 : 2.1;
+            const roll = Math.random();
+            if (roll < 0.45) {
+              const count = b.isFinal ? (b.enraged ? 11 : 7) : (b.enraged ? 7 : 5);
+              const baseAngle = Math.atan2(dy, dx);
+              for (let i = 0; i < count; i++) {
+                const a = baseAngle + (i - (count - 1) / 2) * 0.22;
+                projectiles.push({ fromPlayer: false, x: b.x, y: b.y, vx: Math.cos(a) * (b.enraged ? 320 : 255), vy: Math.sin(a) * (b.enraged ? 320 : 255), r: 10, dmg: Math.floor(b.atk * 0.72), color: b.projColor, life: 3.0 });
+              }
+              sfx.fire();
+            } else if (roll < 0.76) {
+              const numHaz = b.isFinal ? (b.enraged ? 5 : 3) : (b.enraged ? 3 : 2);
+              for (let i = 0; i < numHaz; i++) {
+                hazards.push({ type: 'boss_aoe', x: player.x + (i === 0 ? 0 : Math.random() * 240 - 120), y: player.y + (i === 0 ? 0 : Math.random() * 240 - 120), r: 80, timer: b.enraged ? 0.8 : 1.0, maxTimer: b.enraged ? 0.8 : 1.0, dmg: Math.floor(b.atk * 0.95) });
+              }
+            } else {
+              b.state = 'charge'; b.chargeTime = 0.5; b.chargeDir = { x: dx / (dist || 1), y: dy / (dist || 1) }; sfx.bossRoar(); addShake(7, 0.2);
             }
-            sfx.fire();
-          } else if (roll < 0.72) {
-            const numHaz = boss.enraged ? 5 : 3;
-            for (let i = 0; i < numHaz; i++) hazards.push({ type: 'boss_aoe', x: player.x + (i === 0 ? 0 : Math.random() * 260 - 130), y: player.y + (i === 0 ? 0 : Math.random() * 260 - 130), r: 84, timer: boss.enraged ? 0.8 : 1.0, maxTimer: boss.enraged ? 0.8 : 1.0, dmg: boss.enraged ? 85 : 65 });
-          } else {
-            boss.state = 'charge'; boss.chargeTime = 0.55; boss.chargeDir = { x: dx / (dist || 1), y: dy / (dist || 1) }; sfx.bossRoar(); addShake(8, 0.25);
           }
         }
+        if (dist < b.r + player.r) damagePlayer(b.atk, (dx / (dist || 1)) * 32, (dy / (dist || 1)) * 32);
       }
-      if (dist < boss.r + player.r) damagePlayer(boss.atk, (dx / (dist || 1)) * 34, (dy / (dist || 1)) * 34);
     }
 
+    const bossHud = document.getElementById('boss-hud');
+    if (activeBoss) {
+      bossHud.style.display = 'block';
+      document.getElementById('boss-name').textContent = `☠ ${activeBoss.name}${activeBoss.enraged ? ' (狂暴 P2)' : ''} ☠`;
+      document.getElementById('boss-bar-fill').style.width = `${Math.max(0, activeBoss.hp / activeBoss.maxHp) * 100}%`;
+      document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp}`;
+    } else {
+      bossHud.style.display = 'none';
+    }
+
+    // 投射物更新（會被樹木實體障礙物擋下）
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
       if (p.life <= 0) { projectiles.splice(i, 1); continue; }
+      let blocked = false;
+      for (const t of trees) {
+        if (Math.hypot(p.x - t.x, p.y - t.y) < p.r + t.r * 0.8) { blocked = true; spawnParticles(p.x, p.y, p.color, 4, 50); break; }
+      }
+      if (blocked) { projectiles.splice(i, 1); continue; }
+
       if (p.fromPlayer) {
         let hit = false;
         for (const e of enemies) if (e.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < p.r + e.r) { damageEnemy(e, p.dmg); hit = true; break; }
-        if (!hit && boss && boss.hp > 0 && Math.hypot(p.x - boss.x, p.y - boss.y) < p.r + boss.r) { damageEnemy(boss, p.dmg, true); hit = true; }
+        if (!hit) for (const b of bosses) if (b.hp > 0 && Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) { damageEnemy(b, p.dmg, true); hit = true; break; }
         if (hit) projectiles.splice(i, 1);
       } else if (Math.hypot(p.x - player.x, p.y - player.y) < p.r + player.r) { damagePlayer(p.dmg); projectiles.splice(i, 1); }
     }
@@ -533,7 +618,6 @@
     document.getElementById('mp-text').textContent = `${Math.floor(player.mp)} / ${player.maxMp}`;
     document.getElementById('exp-fill').style.width = `${(player.exp / player.nextExp) * 100}%`;
     document.getElementById('exp-text').textContent = `${player.exp} / ${player.nextExp}`;
-
     document.getElementById('timer-text').textContent = formatTime(remainingTime);
     const tp = document.getElementById('timer-panel');
     if (remainingTime <= 60) tp.classList.add('urgent'); else tp.classList.remove('urgent');
@@ -545,10 +629,6 @@
       if (unlocked && player.cds[k] > 0) { if (!cd) { cd = document.createElement('div'); cd.className = 'skill-cd'; slot.appendChild(cd); } cd.textContent = Math.ceil(player.cds[k]); }
       else if (cd) cd.remove();
     }
-    if (boss && bossTriggered) {
-      document.getElementById('boss-bar-fill').style.width = `${Math.max(0, boss.hp / boss.maxHp) * 100}%`;
-      document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
-    }
   }
 
   function render() {
@@ -559,25 +639,24 @@
     const sy = shakeTime > 0 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
     ctx.translate(-Math.floor(cam.x) + sx, -Math.floor(cam.y) + sy);
 
-    // 繪製五個關卡地形背景
-    ctx.fillStyle = '#24131c'; ctx.fillRect(0, 0, WORLD_W, 900);     // 5. 魔王祭壇
-    ctx.fillStyle = '#1b384a'; ctx.fillRect(0, 900, WORLD_W, 900);   // 4. 極寒冰淵
-    ctx.fillStyle = '#3b1812'; ctx.fillRect(0, 1800, WORLD_W, 900);  // 3. 灼熱火山
-    ctx.fillStyle = '#1b2b1e'; ctx.fillRect(0, 2700, WORLD_W, 900);  // 2. 幽暗密林
-    ctx.fillStyle = '#2d5a27'; ctx.fillRect(0, 3600, WORLD_W, 900);  // 1. 翠綠草原
+    ctx.fillStyle = '#24131c'; ctx.fillRect(0, 0, WORLD_W, 900);
+    ctx.fillStyle = '#1b384a'; ctx.fillRect(0, 900, WORLD_W, 900);
+    ctx.fillStyle = '#3b1812'; ctx.fillRect(0, 1800, WORLD_W, 900);
+    ctx.fillStyle = '#1b2b1e'; ctx.fillRect(0, 2700, WORLD_W, 900);
+    ctx.fillStyle = '#2d5a27'; ctx.fillRect(0, 3600, WORLD_W, 900);
 
-    // 石板主幹道
     ctx.fillStyle = '#4a4640'; ctx.fillRect(WORLD_W / 2 - 70, 620, 140, WORLD_H - 620);
     ctx.fillStyle = '#5c564e';
     for (let y = 640; y < WORLD_H; y += 64) ctx.fillRect(WORLD_W / 2 - 60, y, 120, 48);
 
-    // 魔王祭壇紅圈法陣
     ctx.strokeStyle = '#802030'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(WORLD_W / 2, 380, 220, 0, Math.PI * 2); ctx.stroke();
 
-    // 關卡裝飾物
+    // 樹木／障礙物（加上陰影強調實體感）
     for (const t of trees || []) {
       if (t.y < cam.y - 80 || t.y > cam.y + canvas.height + 80) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 12, t.r + 2, 8, 0, 0, Math.PI * 2); ctx.fill();
       if (t.zone === 'meadow') { ctx.fillStyle = '#4a3219'; ctx.fillRect(t.x - 6, t.y - 8, 12, 24); ctx.fillStyle = '#3d8c30'; ctx.fillRect(t.x - 22, t.y - 38, 44, 34); }
       else if (t.zone === 'forest') { ctx.fillStyle = '#2e1d12'; ctx.fillRect(t.x - 7, t.y - 8, 14, 26); ctx.fillStyle = '#183d25'; ctx.fillRect(t.x - 24, t.y - 42, 48, 38); }
       else if (t.zone === 'volcano') { ctx.fillStyle = '#2b1a17'; ctx.fillRect(t.x - 16, t.y - 26, 32, 36); ctx.fillStyle = '#ff4411'; ctx.fillRect(t.x - 10, t.y - 30, 20, 8); }
@@ -601,10 +680,21 @@
       ctx.fillStyle = '#ff4444'; ctx.fillRect(e.x - 20, e.y - e.r - 12, 40 * (e.hp / e.maxHp), 5);
     }
 
-    if (boss && boss.hp > 0) {
-      ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : (boss.enraged ? '#a80f28' : '#4a143d'); ctx.fillRect(boss.x - boss.r, boss.y - boss.r, boss.r * 2, boss.r * 2);
-      ctx.fillStyle = boss.enraged ? '#ff4422' : '#731e4d'; ctx.fillRect(boss.x - boss.r - 28, boss.y - 26, 28, 42); ctx.fillRect(boss.x + boss.r, boss.y - 26, 28, 42);
-      ctx.fillStyle = boss.enraged ? '#ffff00' : '#ff3333'; ctx.fillRect(boss.x - 22, boss.y - 14, 14, 10); ctx.fillRect(boss.x + 8, boss.y - 14, 14, 10);
+    // 繪製五關守關 BOSS
+    for (const b of bosses || []) {
+      if (b.hp <= 0) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r, b.r + 10, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = b.hitFlash > 0 ? '#fff' : (b.enraged ? '#a80f28' : b.color);
+      ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+      // 翅膀 / 雙肩裝飾
+      ctx.fillStyle = b.enraged ? '#ff4422' : b.projColor;
+      ctx.fillRect(b.x - b.r - 20, b.y - 20, 20, 34);
+      ctx.fillRect(b.x + b.r, b.y - 20, 20, 34);
+      // 發光雙眼
+      ctx.fillStyle = b.enraged ? '#ffff00' : '#ff3333';
+      ctx.fillRect(b.x - 18, b.y - 12, 12, 9);
+      ctx.fillRect(b.x + 6, b.y - 12, 12, 9);
     }
 
     if (player.invuln <= 0 || Math.floor(player.invuln * 20) % 2 === 0) {
