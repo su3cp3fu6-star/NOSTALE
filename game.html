@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>像素勇者傳說：覺醒之路（地獄難度版）</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0d0d14;
+    color: #fff;
+    font-family: 'Noto Sans TC', monospace, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 960px;
+    height: 640px;
+    border: 4px solid #5c4b3b;
+    box-shadow: 0 0 40px rgba(180, 30, 30, 0.35), inset 0 0 10px #000;
+    background: #111;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 960px;
+    height: 640px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  #hud { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; z-index: 10; }
+  .hud-panel { background: rgba(15, 15, 25, 0.85); border: 2px solid #8c7a6b; padding: 8px 12px; box-shadow: 2px 2px 0 #000; min-width: 240px; }
+  .hud-header { display: flex; justify-content: space-between; font-size: 13px; font-weight: 900; color: #ffd700; margin-bottom: 6px; text-shadow: 1px 1px 0 #000; }
+  .bar-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; font-weight: 700; }
+  .bar-label { width: 22px; color: #ddd; }
+  .bar-bg { flex: 1; height: 12px; background: #222; border: 1px solid #555; position: relative; }
+  .bar-fill { height: 100%; transition: width 0.1s linear; }
+  .hp-fill { background: linear-gradient(90deg, #b81d24, #ff4d4d); }
+  .mp-fill { background: linear-gradient(90deg, #1d5bb8, #4da6ff); }
+  .exp-fill { background: linear-gradient(90deg, #2d8a34, #66e06e); }
+  .bar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; text-shadow: 1px 1px 0 #000; }
+  #zone-panel { position: absolute; top: 12px; right: 12px; background: rgba(15, 15, 25, 0.85); border: 2px solid #8c7a6b; padding: 6px 14px; font-size: 13px; font-weight: 900; color: #ff6b6b; text-shadow: 1px 1px 0 #000; box-shadow: 2px 2px 0 #000; pointer-events: none; z-index: 10; text-align: right; }
+  #zone-sub { font-size: 10px; color: #ccc; font-weight: 500; margin-top: 2px; }
+  #skill-bar { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10; pointer-events: none; }
+  .skill-slot { width: 68px; height: 68px; background: rgba(15, 15, 25, 0.9); border: 2px solid #6b5b4e; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 2px 2px 0 #000; }
+  .skill-slot.unlocked { border-color: #d4af37; }
+  .skill-slot.locked { opacity: 0.45; filter: grayscale(1); }
+  .skill-key { position: absolute; top: 2px; left: 4px; font-size: 10px; font-weight: 900; color: #ffd700; text-shadow: 1px 1px 0 #000; }
+  .skill-mp { position: absolute; bottom: 2px; right: 4px; font-size: 9px; color: #66b3ff; font-weight: 700; }
+  .skill-icon { font-size: 24px; line-height: 1; margin-bottom: 2px; }
+  .skill-name { font-size: 10px; font-weight: 700; color: #eee; }
+  .skill-cd { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: #fff; }
+  #boss-hud { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); width: 580px; background: rgba(20, 5, 10, 0.92); border: 3px solid #a82835; padding: 8px 12px; display: none; z-index: 10; box-shadow: 0 0 20px rgba(255, 0, 0, 0.4); }
+  #boss-name { font-size: 14px; font-weight: 900; color: #ff4d4d; text-align: center; margin-bottom: 5px; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; }
+  #boss-bar-bg { width: 100%; height: 16px; background: #1a0a0a; border: 1px solid #661414; position: relative; }
+  #boss-bar-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #6b0014, #d91c1c, #ff6633); transition: width 0.08s linear; }
+  #boss-hp-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; text-shadow: 1px 1px 0 #000; }
+  #banner { position: absolute; top: 26%; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(160, 20, 20, 0.88), transparent); padding: 12px 48px; font-size: 22px; font-weight: 900; color: #ffd700; text-shadow: 2px 2px 0 #000; pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 20; white-space: nowrap; }
+  .overlay-screen { position: absolute; inset: 0; background: rgba(8, 8, 14, 0.88); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 30; text-align: center; padding: 20px; }
+  .overlay-screen h1 { font-size: 42px; font-weight: 900; color: #ffd700; text-shadow: 4px 4px 0 #5c1919; margin-bottom: 10px; letter-spacing: 2px; }
+  .difficulty-badge { background: #9e1b1b; color: #fff; font-size: 13px; font-weight: 900; padding: 4px 14px; border: 2px solid #ff7878; margin-bottom: 18px; letter-spacing: 2px; box-shadow: 0 0 12px rgba(255, 50, 50, 0.5); }
+  .overlay-screen p { font-size: 15px; color: #ddd; max-width: 560px; line-height: 1.7; margin-bottom: 24px; }
+  .btn { background: #b81d24; color: #fff; border: 3px solid #ffd700; padding: 12px 34px; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 4px 4px 0 #000; }
+  .btn:hover { background: #d9262e; }
+  .controls-hint { margin-top: 20px; font-size: 13px; color: #aaa; background: rgba(255,255,255,0.06); padding: 8px 18px; border: 1px solid #444; }
+  .controls-hint span { color: #ffd700; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="game-wrapper">
+  <canvas id="gameCanvas" width="960" height="640"></canvas>
+  <div id="hud">
+    <div class="hud-panel">
+      <div class="hud-header"><span id="hud-lv">LV.1 像素勇者</span><span id="hud-atk">ATK 16</span></div>
+      <div class="bar-row"><span class="bar-label">HP</span><div class="bar-bg"><div id="hp-fill" class="bar-fill hp-fill" style="width:100%"></div><div id="hp-text" class="bar-text">120 / 120</div></div></div>
+      <div class="bar-row"><span class="bar-label">MP</span><div class="bar-bg"><div id="mp-fill" class="bar-fill mp-fill" style="width:100%"></div><div id="mp-text" class="bar-text">70 / 70</div></div></div>
+      <div class="bar-row"><span class="bar-label">XP</span><div class="bar-bg"><div id="exp-fill" class="bar-fill exp-fill" style="width:0%"></div><div id="exp-text" class="bar-text">0 / 45</div></div></div>
+    </div>
+  </div>
+  <div id="zone-panel"><div id="zone-name">翠綠草原 (地獄)</div><div id="zone-sub">向北推進，挑戰暗黑龍王！</div></div>
+  <div id="banner"></div>
+  <div id="boss-hud">
+    <div id="boss-name">☠ 暗黑龍王・巴哈姆特 (LV.12 地獄形態) ☠</div>
+    <div id="boss-bar-bg"><div id="boss-bar-fill"></div><div id="boss-hp-text">5800 / 5800</div></div>
+  </div>
+  <div id="skill-bar">
+    <div class="skill-slot unlocked" id="slot-j"><span class="skill-key">J / 空</span><span class="skill-icon">⚔️</span><span class="skill-name">斬擊</span></div>
+    <div class="skill-slot locked" id="slot-1"><span class="skill-key">1</span><span class="skill-icon">🌀</span><span class="skill-name">旋風斬</span><span class="skill-mp">15MP</span></div>
+    <div class="skill-slot locked" id="slot-2"><span class="skill-key">2</span><span class="skill-icon">🔥</span><span class="skill-name">火球術</span><span class="skill-mp">20MP</span></div>
+    <div class="skill-slot locked" id="slot-3"><span class="skill-key">3</span><span class="skill-icon">✨</span><span class="skill-name">治癒光</span><span class="skill-mp">25MP</span></div>
+    <div class="skill-slot locked" id="slot-4"><span class="skill-key">4</span><span class="skill-icon">⚡</span><span class="skill-name">雷霆破</span><span class="skill-mp">35MP</span></div>
+  </div>
+  <div id="title-screen" class="overlay-screen">
+    <h1>像素勇者傳說：覺醒之路</h1>
+    <div class="difficulty-badge">🔥 地獄難度強化版 🔥</div>
+    <p>沿著石板路向北推進，打怪升級解鎖四大技能，最後在魔王祭壇挑戰擁有 <strong>5,800 HP</strong> 的暗黑龍王！</p>
+    <button class="btn" onclick="startGame()">開始挑戰</button>
+    <div class="controls-hint">移動：<span>WASD / 方向鍵</span> ｜ 普攻：<span>空白鍵 / J</span> ｜ 技能：<span>1 / 2 / 3 / 4</span></div>
+  </div>
+  <div id="gameover-screen" class="overlay-screen" style="display:none;"><h1 style="color:#ff4d4d;">勇者倒下了...</h1><p id="gameover-stats"></p><button class="btn" onclick="startGame()">重新挑戰</button></div>
+  <div id="victory-screen" class="overlay-screen" style="display:none;"><h1 style="color:#ffd700;">👑 傳說誕生！👑</h1><p id="victory-stats"></p><button class="btn" onclick="startGame()">再次遊玩</button></div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let actx = null;
+  function initAudio() {
+    try {
+      if (!actx) actx = new AudioCtx();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (_) {}
+  }
+  function playTone(freq, endFreq, dur, type = 'square', vol = 0.08) {
+    if (!actx) return;
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, actx.currentTime);
+    if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), actx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, actx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.start(); osc.stop(actx.currentTime + dur);
+  }
+  const sfx = {
+    slash: () => playTone(380, 120, 0.09, 'sawtooth', 0.07),
+    hit: () => playTone(160, 60, 0.08, 'square', 0.09),
+    hurt: () => playTone(140, 45, 0.16, 'sawtooth', 0.12),
+    spin: () => playTone(260, 620, 0.22, 'square', 0.08),
+    fire: () => playTone(520, 180, 0.18, 'sawtooth', 0.09),
+    heal: () => { playTone(440, 660, 0.15, 'sine', 0.1); setTimeout(() => playTone(660, 880, 0.2, 'sine', 0.1), 100); },
+    thunder: () => playTone(880, 90, 0.28, 'sawtooth', 0.12),
+    levelup: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f, 0.14, 'square', 0.09), i * 80)),
+    bossRoar: () => playTone(110, 40, 0.5, 'sawtooth', 0.15),
+    win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f, 0.18, 'square', 0.1), i * 110))
+  };
+
+  const WORLD_W = 1280, WORLD_H = 2700;
+  let state = 'title', keys = {}, cam = { x: 320, y: 2060 }, shakeTime = 0, shakeMag = 0, bannerTimer = 0, gameTime = 0, killCount = 0;
+  let player, enemies, projectiles, hazards, particles, floatTexts, trees, boss = null, bossTriggered = false;
+
+  const SKILL_UNLOCKS = {
+    1: { lv: 2, name: '旋風斬', mp: 15, cd: 3.2 },
+    2: { lv: 3, name: '火球術', mp: 20, cd: 2.0 },
+    3: { lv: 4, name: '治癒之光', mp: 25, cd: 6.5 },
+    4: { lv: 5, name: '雷霆破', mp: 35, cd: 8.0 }
+  };
+
+  function showBanner(text, dur = 2.4) {
+    const el = document.getElementById('banner');
+    el.textContent = text; el.style.opacity = '1'; bannerTimer = dur;
+  }
+  function addShake(mag, dur) { shakeMag = Math.max(shakeMag, mag); shakeTime = Math.max(shakeTime, dur); }
+  function spawnFloatText(x, y, text, color = '#fff', size = 14) { floatTexts.push({ x, y, text, color, size, life: 0.85, maxLife: 0.85, vy: -45 }); }
+  function spawnParticles(x, y, color, count = 8, speed = 90) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random() * 0.8);
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, size: 3 + Math.random() * 4, life: 0.25 + Math.random() * 0.3, maxLife: 0.55 });
+    }
+  }
+  function generateDecor() {
+    trees = [];
+    for (let y = 120; y < WORLD_H - 120; y += 110) {
+      for (let x = 80; x < WORLD_W - 80; x += 130) {
+        if (Math.abs(x - WORLD_W / 2) < 160) continue;
+        if (y < 760 && Math.abs(x - WORLD_W / 2) < 420) continue;
+        if (Math.random() < 0.68) trees.push({ x: x + (Math.random() * 40 - 20), y: y + (Math.random() * 40 - 20), zone: y < 900 ? 'altar' : y < 1800 ? 'forest' : 'meadow' });
+      }
+    }
+  }
+  function createEnemy(type, x, y) {
+    const map = {
+      slime:   { name: '劇毒史萊姆', r: 16, hp: 115, atk: 18, speed: 68,  exp: 32,  color: '#3ec74b' },
+      goblin:  { name: '狂暴哥布林', r: 18, hp: 210, atk: 29, speed: 108, exp: 52,  color: '#9c7838' },
+      skeleton:{ name: '暗影骷髏',   r: 19, hp: 340, atk: 42, speed: 112, exp: 80,  color: '#d4d4d4', shootCd: 1.8 },
+      knight:  { name: '墮落魔騎士', r: 22, hp: 580, atk: 58, speed: 120, exp: 130, color: '#6e3a8c', shootCd: 2.1 }
+    };
+    return { type, x, y, ...map[type], maxHp: map[type].hp, atkCd: 0, hitFlash: 0 };
+  }
+  function spawnInitialEnemies() {
+    enemies = [];
+    // 在出生點附近也放 2 隻史萊姆，一開局就能看到怪物
+    enemies.push(createEnemy('slime', WORLD_W / 2 - 120, WORLD_H - 260));
+    enemies.push(createEnemy('slime', WORLD_W / 2 + 130, WORLD_H - 290));
+    for (let i = 0; i < 8; i++) enemies.push(createEnemy('slime', 200 + Math.random() * (WORLD_W - 400), 1920 + Math.random() * 580));
+    for (let i = 0; i < 6; i++) enemies.push(createEnemy('goblin', 200 + Math.random() * (WORLD_W - 400), 1820 + Math.random() * 480));
+    for (let i = 0; i < 7; i++) enemies.push(createEnemy('skeleton', 180 + Math.random() * (WORLD_W - 360), 1020 + Math.random() * 680));
+    for (let i = 0; i < 5; i++) enemies.push(createEnemy('knight', 220 + Math.random() * (WORLD_W - 440), 960 + Math.random() * 520));
+    enemies.push(createEnemy('knight', WORLD_W / 2 - 140, 820));
+    enemies.push(createEnemy('knight', WORLD_W / 2 + 140, 820));
+
+    boss = { name: '暗黑龍王・巴哈姆特', x: WORLD_W / 2, y: 320, r: 46, hp: 5800, maxHp: 5800, atk: 65, speed: 105, exp: 999, hitFlash: 0, patternTimer: 1.8, state: 'idle', chargeDir: { x: 0, y: 0 }, chargeTime: 0, enraged: false };
+  }
+
+  window.startGame = function() {
+    initAudio();
+    document.getElementById('title-screen').style.display = 'none';
+    document.getElementById('gameover-screen').style.display = 'none';
+    document.getElementById('victory-screen').style.display = 'none';
+    document.getElementById('boss-hud').style.display = 'none';
+
+    player = { x: WORLD_W / 2, y: WORLD_H - 180, r: 16, dirX: 0, dirY: -1, lv: 1, exp: 0, nextExp: 45, hp: 120, maxHp: 120, mp: 70, maxMp: 70, atk: 16, speed: 220, atkCd: 0, atkAnim: 0, spinAnim: 0, invuln: 0, hitFlash: 0, cds: { 1: 0, 2: 0, 3: 0, 4: 0 } };
+    cam.x = Math.max(0, Math.min(WORLD_W - canvas.width, player.x - canvas.width / 2));
+    cam.y = Math.max(0, Math.min(WORLD_H - canvas.height, player.y - canvas.height / 2));
+    projectiles = []; hazards = []; particles = []; floatTexts = [];
+    bossTriggered = false; gameTime = 0; killCount = 0;
+    generateDecor(); spawnInitialEnemies(); updateHUD();
+    showBanner('地獄難度開始！小心魔物包圍！', 2.6);
+    state = 'playing';
+  };
+
+  function checkLevelUp() {
+    while (player.exp >= player.nextExp) {
+      player.exp -= player.nextExp; player.lv++;
+      player.nextExp = Math.floor(player.nextExp * 1.45 + 35);
+      player.maxHp += 38; player.maxMp += 18; player.atk += 8;
+      player.hp = player.maxHp; player.mp = player.maxMp;
+      sfx.levelup(); spawnParticles(player.x, player.y, '#ffd700', 24, 150);
+      spawnFloatText(player.x, player.y - 34, `LEVEL UP! LV.${player.lv}`, '#ffd700', 18);
+      let msg = `升級至 LV.${player.lv}！`;
+      for (const [k, s] of Object.entries(SKILL_UNLOCKS)) if (s.lv === player.lv) msg = `升級 LV.${player.lv}！解鎖技能 [${k}] ${s.name}`;
+      showBanner(msg, 2.8);
+    }
+  }
+  function damagePlayer(amount, knockX = 0, knockY = 0) {
+    if (player.invuln > 0 || state !== 'playing') return;
+    player.hp = Math.max(0, player.hp - amount); player.invuln = 0.45; player.hitFlash = 0.2;
+    player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + knockX));
+    player.y = Math.max(40, Math.min(WORLD_H - 40, player.y + knockY));
+    sfx.hurt(); addShake(7, 0.18); spawnFloatText(player.x, player.y - 24, `-${amount}`, '#ff4d4d', 16); spawnParticles(player.x, player.y, '#ff4d4d', 8, 80);
+    if (player.hp <= 0) {
+      state = 'gameover';
+      document.getElementById('gameover-stats').textContent = `達到等級 LV.${player.lv} ｜ 擊殺魔物 ${killCount} 隻 ｜ 存活時間 ${Math.floor(gameTime)} 秒`;
+      document.getElementById('gameover-screen').style.display = 'flex';
+    }
+  }
+  function damageEnemy(e, amount, isBoss = false) {
+    e.hp -= amount; e.hitFlash = 0.14; sfx.hit();
+    spawnFloatText(e.x + (Math.random() * 16 - 8), e.y - e.r - 6, `${amount}`, '#fff', 14);
+    spawnParticles(e.x, e.y, isBoss ? '#ff6633' : e.color, 6, 70);
+    if (e.hp <= 0) {
+      if (isBoss) {
+        addShake(16, 0.7); spawnParticles(e.x, e.y, '#ff4422', 45, 220); sfx.win(); state = 'victory';
+        document.getElementById('victory-stats').textContent = `通關等級 LV.${player.lv} ｜ 擊殺魔物 ${killCount} 隻 ｜ 通關時間 ${Math.floor(gameTime)} 秒`;
+        document.getElementById('victory-screen').style.display = 'flex';
+      } else {
+        killCount++; player.exp += e.exp; spawnParticles(e.x, e.y, '#ffd700', 10, 90);
+        spawnFloatText(e.x, e.y - 10, `+${e.exp} XP`, '#66e06e', 13); checkLevelUp();
+      }
+    }
+  }
+  function triggerAttack() {
+    if (player.atkCd > 0) return;
+    player.atkCd = 0.28; player.atkAnim = 0.18; sfx.slash();
+    const reach = 58, hitX = player.x + player.dirX * 36, hitY = player.y + player.dirY * 36;
+    const dmg = Math.floor(player.atk * (0.9 + Math.random() * 0.25));
+    enemies.forEach(e => { if (e.hp > 0 && Math.hypot(e.x - hitX, e.y - hitY) < reach + e.r) damageEnemy(e, dmg); });
+    if (boss && boss.hp > 0 && Math.hypot(boss.x - hitX, boss.y - hitY) < reach + boss.r) damageEnemy(boss, dmg, true);
+  }
+  function useSkill(num) {
+    const info = SKILL_UNLOCKS[num];
+    if (!info || player.lv < info.lv || player.cds[num] > 0 || player.mp < info.mp) return;
+    player.mp -= info.mp; player.cds[num] = info.cd;
+    if (num === 1) {
+      player.spinAnim = 0.4; sfx.spin(); addShake(6, 0.2); spawnParticles(player.x, player.y, '#66ccff', 22, 160);
+      const dmg = Math.floor(player.atk * 2.1);
+      enemies.forEach(e => { if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < 115 + e.r) damageEnemy(e, dmg); });
+      if (boss && boss.hp > 0 && Math.hypot(boss.x - player.x, boss.y - player.y) < 115 + boss.r) damageEnemy(boss, dmg, true);
+    } else if (num === 2) {
+      sfx.fire();
+      projectiles.push({ fromPlayer: true, x: player.x + player.dirX * 20, y: player.y + player.dirY * 20, vx: player.dirX * 480, vy: player.dirY * 480, r: 12, dmg: Math.floor(player.atk * 2.5), color: '#ff6600', life: 1.5 });
+    } else if (num === 3) {
+      sfx.heal(); const heal = Math.floor(player.maxHp * 0.42);
+      player.hp = Math.min(player.maxHp, player.hp + heal); spawnParticles(player.x, player.y, '#66ff99', 18, 100); spawnFloatText(player.x, player.y - 26, `+${heal} HP`, '#66ff99', 17);
+    } else if (num === 4) {
+      sfx.thunder(); addShake(12, 0.35); spawnParticles(player.x, player.y, '#ffff66', 32, 220);
+      hazards.push({ type: 'player_thunder', x: player.x, y: player.y, r: 170, timer: 0.35, maxTimer: 0.35 });
+      const dmg = Math.floor(player.atk * 3.8);
+      enemies.forEach(e => { if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < 170 + e.r) damageEnemy(e, dmg); });
+      if (boss && boss.hp > 0 && Math.hypot(boss.x - player.x, boss.y - player.y) < 170 + boss.r) damageEnemy(boss, dmg, true);
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase(); keys[k] = true;
+    if (state === 'playing') {
+      if (k === ' ' || k === 'j') { e.preventDefault(); triggerAttack(); }
+      if (['1', '2', '3', '4'].includes(k)) useSkill(Number(k));
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  function update(dt) {
+    if (state !== 'playing') return;
+    gameTime += dt;
+    if (bannerTimer > 0 && (bannerTimer -= dt) <= 0) document.getElementById('banner').style.opacity = '0';
+    if (shakeTime > 0) shakeTime -= dt;
+    if (player.atkCd > 0) player.atkCd -= dt;
+    if (player.atkAnim > 0) player.atkAnim -= dt;
+    if (player.spinAnim > 0) player.spinAnim -= dt;
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.hitFlash > 0) player.hitFlash -= dt;
+    for (const k of [1, 2, 3, 4]) if (player.cds[k] > 0) player.cds[k] = Math.max(0, player.cds[k] - dt);
+    player.mp = Math.min(player.maxMp, player.mp + dt * 3.8);
+
+    let mx = 0, my = 0;
+    if (keys['w'] || keys['arrowup']) my -= 1;
+    if (keys['s'] || keys['arrowdown']) my += 1;
+    if (keys['a'] || keys['arrowleft']) mx -= 1;
+    if (keys['d'] || keys['arrowright']) mx += 1;
+    if (mx || my) {
+      const len = Math.hypot(mx, my); mx /= len; my /= len;
+      player.dirX = mx; player.dirY = my;
+      player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + mx * player.speed * dt));
+      player.y = Math.max(40, Math.min(WORLD_H - 40, player.y + my * player.speed * dt));
+    }
+
+    const zName = document.getElementById('zone-name'), zSub = document.getElementById('zone-sub');
+    if (player.y > 1800) { zName.textContent = '翠綠草原 (地獄)'; zName.style.color = '#7be07b'; zSub.textContent = '劇毒史萊姆與狂暴哥布林出沒'; }
+    else if (player.y > 900) { zName.textContent = '幽暗密林 (地獄)'; zName.style.color = '#b388ff'; zSub.textContent = '小心骷髏骨箭與魔騎士！'; }
+    else {
+      zName.textContent = '魔王祭壇 (地獄)'; zName.style.color = '#ff4d4d'; zSub.textContent = '暗黑龍王領域';
+      if (!bossTriggered) { bossTriggered = true; sfx.bossRoar(); addShake(12, 0.6); showBanner('☠ 暗黑龍王・地獄形態覺醒！ ☠', 3.0); document.getElementById('boss-hud').style.display = 'block'; }
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.hp <= 0) { enemies.splice(i, 1); continue; }
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.atkCd > 0) e.atkCd -= dt;
+      const dx = player.x - e.x, dy = player.y - e.y, dist = Math.hypot(dx, dy);
+      if (dist < 420) {
+        if (dist > e.r + player.r - 2) { e.x += (dx / dist) * e.speed * dt; e.y += (dy / dist) * e.speed * dt; }
+        if ((e.type === 'skeleton' || e.type === 'knight') && dist < 340) {
+          e.shootCd -= dt;
+          if (e.shootCd <= 0) {
+            e.shootCd = e.type === 'knight' ? 2.2 : 2.6;
+            const speed = e.type === 'knight' ? 270 : 230;
+            projectiles.push({ fromPlayer: false, x: e.x, y: e.y, vx: (dx / dist) * speed, vy: (dy / dist) * speed, r: e.type === 'knight' ? 10 : 8, dmg: Math.floor(e.atk * 0.78), color: e.type === 'knight' ? '#cc33ff' : '#e0e0e0', life: 2.0 });
+          }
+        }
+      }
+      if (dist < e.r + player.r + 4 && e.atkCd <= 0) { e.atkCd = 0.85; damagePlayer(e.atk, (dx / (dist || 1)) * 22, (dy / (dist || 1)) * 22); }
+    }
+
+    if (boss && boss.hp > 0 && bossTriggered) {
+      if (boss.hitFlash > 0) boss.hitFlash -= dt;
+      if (!boss.enraged && boss.hp <= boss.maxHp * 0.5) {
+        boss.enraged = true; boss.speed = 145; sfx.bossRoar(); addShake(14, 0.7);
+        showBanner('🔥 暗黑龍王進入狂暴形態！攻擊速度大幅提升！ 🔥', 3.0);
+        document.getElementById('boss-name').textContent = '☠ 狂暴暗黑龍王・巴哈姆特 (P2) ☠';
+      }
+      const dx = player.x - boss.x, dy = player.y - boss.y, dist = Math.hypot(dx, dy);
+      if (boss.state === 'charge') {
+        boss.chargeTime -= dt; const spd = boss.enraged ? 430 : 350;
+        boss.x = Math.max(80, Math.min(WORLD_W - 80, boss.x + boss.chargeDir.x * spd * dt));
+        boss.y = Math.max(80, Math.min(820, boss.y + boss.chargeDir.y * spd * dt));
+        if (boss.chargeTime <= 0) boss.state = 'idle';
+      } else {
+        if (dist > 60) { boss.x += (dx / dist) * boss.speed * dt; boss.y += (dy / dist) * boss.speed * dt; }
+        boss.patternTimer -= dt;
+        if (boss.patternTimer <= 0) {
+          boss.patternTimer = boss.enraged ? 1.65 : 2.35;
+          const roll = Math.random();
+          if (roll < 0.4) {
+            const count = boss.enraged ? 9 : 6, baseAngle = Math.atan2(dy, dx);
+            for (let i = 0; i < count; i++) {
+              const a = baseAngle + (i - (count - 1) / 2) * 0.22;
+              projectiles.push({ fromPlayer: false, x: boss.x, y: boss.y, vx: Math.cos(a) * (boss.enraged ? 310 : 250), vy: Math.sin(a) * (boss.enraged ? 310 : 250), r: 11, dmg: boss.enraged ? 52 : 40, color: '#ff2244', life: 3.0 });
+            }
+            sfx.fire();
+          } else if (roll < 0.72) {
+            const numHaz = boss.enraged ? 4 : 2;
+            for (let i = 0; i < numHaz; i++) hazards.push({ type: 'boss_aoe', x: player.x + (i === 0 ? 0 : Math.random() * 240 - 120), y: player.y + (i === 0 ? 0 : Math.random() * 240 - 120), r: 82, timer: boss.enraged ? 0.85 : 1.05, maxTimer: boss.enraged ? 0.85 : 1.05, dmg: boss.enraged ? 75 : 58 });
+          } else {
+            boss.state = 'charge'; boss.chargeTime = 0.55; boss.chargeDir = { x: dx / (dist || 1), y: dy / (dist || 1) }; sfx.bossRoar(); addShake(8, 0.25);
+          }
+        }
+      }
+      if (dist < boss.r + player.r) damagePlayer(boss.atk, (dx / (dist || 1)) * 34, (dy / (dist || 1)) * 34);
+    }
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) { projectiles.splice(i, 1); continue; }
+      if (p.fromPlayer) {
+        let hit = false;
+        for (const e of enemies) if (e.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < p.r + e.r) { damageEnemy(e, p.dmg); hit = true; break; }
+        if (!hit && boss && boss.hp > 0 && Math.hypot(p.x - boss.x, p.y - boss.y) < p.r + boss.r) { damageEnemy(boss, p.dmg, true); hit = true; }
+        if (hit) projectiles.splice(i, 1);
+      } else if (Math.hypot(p.x - player.x, p.y - player.y) < p.r + player.r) { damagePlayer(p.dmg); projectiles.splice(i, 1); }
+    }
+
+    for (let i = hazards.length - 1; i >= 0; i--) {
+      const h = hazards[i]; h.timer -= dt;
+      if (h.timer <= 0) {
+        if (h.type === 'boss_aoe') { addShake(9, 0.25); sfx.thunder(); spawnParticles(h.x, h.y, '#ff3333', 20, 140); if (Math.hypot(player.x - h.x, player.y - h.y) < h.r + player.r) damagePlayer(h.dmg); }
+        hazards.splice(i, 1);
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; if ((pt.life -= dt) <= 0) particles.splice(i, 1); }
+    for (let i = floatTexts.length - 1; i >= 0; i--) { const ft = floatTexts[i]; ft.y += ft.vy * dt; if ((ft.life -= dt) <= 0) floatTexts.splice(i, 1); }
+
+    cam.x = Math.max(0, Math.min(WORLD_W - canvas.width, player.x - canvas.width / 2));
+    cam.y = Math.max(0, Math.min(WORLD_H - canvas.height, player.y - canvas.height / 2));
+    updateHUD();
+  }
+
+  function updateHUD() {
+    if (!player) return;
+    document.getElementById('hud-lv').textContent = `LV.${player.lv} 像素勇者`;
+    document.getElementById('hud-atk').textContent = `ATK ${player.atk}`;
+    document.getElementById('hp-fill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('hp-text').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+    document.getElementById('mp-fill').style.width = `${(player.mp / player.maxMp) * 100}%`;
+    document.getElementById('mp-text').textContent = `${Math.floor(player.mp)} / ${player.maxMp}`;
+    document.getElementById('exp-fill').style.width = `${(player.exp / player.nextExp) * 100}%`;
+    document.getElementById('exp-text').textContent = `${player.exp} / ${player.nextExp}`;
+    for (const k of [1, 2, 3, 4]) {
+      const slot = document.getElementById(`slot-${k}`), unlocked = player.lv >= SKILL_UNLOCKS[k].lv;
+      slot.className = `skill-slot ${unlocked ? 'unlocked' : 'locked'}`;
+      let cd = slot.querySelector('.skill-cd');
+      if (unlocked && player.cds[k] > 0) { if (!cd) { cd = document.createElement('div'); cd.className = 'skill-cd'; slot.appendChild(cd); } cd.textContent = Math.ceil(player.cds[k]); }
+      else if (cd) cd.remove();
+    }
+    if (boss && bossTriggered) {
+      document.getElementById('boss-bar-fill').style.width = `${Math.max(0, boss.hp / boss.maxHp) * 100}%`;
+      document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!player) return;
+    ctx.save();
+    const sx = shakeTime > 0 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+    const sy = shakeTime > 0 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+    ctx.translate(-Math.floor(cam.x) + sx, -Math.floor(cam.y) + sy);
+
+    ctx.fillStyle = '#24131c'; ctx.fillRect(0, 0, WORLD_W, 900);
+    ctx.fillStyle = '#1b2b1e'; ctx.fillRect(0, 900, WORLD_W, 900);
+    ctx.fillStyle = '#2d5a27'; ctx.fillRect(0, 1800, WORLD_W, 900);
+
+    ctx.fillStyle = '#4a4640'; ctx.fillRect(WORLD_W / 2 - 70, 620, 140, WORLD_H - 620);
+    ctx.fillStyle = '#5c564e';
+    for (let y = 640; y < WORLD_H; y += 64) ctx.fillRect(WORLD_W / 2 - 60, y, 120, 48);
+
+    ctx.strokeStyle = '#802030'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(WORLD_W / 2, 380, 220, 0, Math.PI * 2); ctx.stroke();
+
+    for (const t of trees || []) {
+      if (t.y < cam.y - 80 || t.y > cam.y + canvas.height + 80) continue;
+      if (t.zone === 'meadow') { ctx.fillStyle = '#4a3219'; ctx.fillRect(t.x - 6, t.y - 8, 12, 24); ctx.fillStyle = '#3d8c30'; ctx.fillRect(t.x - 22, t.y - 38, 44, 34); }
+      else if (t.zone === 'forest') { ctx.fillStyle = '#2e1d12'; ctx.fillRect(t.x - 7, t.y - 8, 14, 26); ctx.fillStyle = '#183d25'; ctx.fillRect(t.x - 24, t.y - 42, 48, 38); }
+      else { ctx.fillStyle = '#3d2c36'; ctx.fillRect(t.x - 14, t.y - 46, 28, 56); ctx.fillStyle = '#ff4444'; ctx.fillRect(t.x - 6, t.y - 52, 12, 8); }
+    }
+
+    for (const h of hazards || []) {
+      const ratio = 1 - h.timer / h.maxTimer;
+      if (h.type === 'boss_aoe') {
+        ctx.fillStyle = 'rgba(255,30,30,0.25)'; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,60,30,0.45)'; ctx.beginPath(); ctx.arc(h.x, h.y, h.r * ratio, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ff3333'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.stroke();
+      } else { ctx.fillStyle = `rgba(255,255,120,${0.4 * (1 - ratio)})`; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill(); }
+    }
+
+    for (const e of enemies || []) {
+      ctx.fillStyle = e.hitFlash > 0 ? '#fff' : e.color; ctx.fillRect(e.x - e.r, e.y - e.r, e.r * 2, e.r * 2);
+      ctx.fillStyle = '#000'; ctx.fillRect(e.x - 8, e.y - 6, 5, 5); ctx.fillRect(e.x + 3, e.y - 6, 5, 5);
+      ctx.fillStyle = '#222'; ctx.fillRect(e.x - 20, e.y - e.r - 12, 40, 5);
+      ctx.fillStyle = '#ff4444'; ctx.fillRect(e.x - 20, e.y - e.r - 12, 40 * (e.hp / e.maxHp), 5);
+    }
+
+    if (boss && boss.hp > 0) {
+      ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : (boss.enraged ? '#a80f28' : '#4a143d'); ctx.fillRect(boss.x - boss.r, boss.y - boss.r, boss.r * 2, boss.r * 2);
+      ctx.fillStyle = boss.enraged ? '#ff4422' : '#731e4d'; ctx.fillRect(boss.x - boss.r - 28, boss.y - 26, 28, 42); ctx.fillRect(boss.x + boss.r, boss.y - 26, 28, 42);
+      ctx.fillStyle = boss.enraged ? '#ffff00' : '#ff3333'; ctx.fillRect(boss.x - 22, boss.y - 14, 14, 10); ctx.fillRect(boss.x + 8, boss.y - 14, 14, 10);
+    }
+
+    if (player.invuln <= 0 || Math.floor(player.invuln * 20) % 2 === 0) {
+      ctx.fillStyle = player.hitFlash > 0 ? '#ff6666' : '#3a7bd5'; ctx.fillRect(player.x - 14, player.y - 14, 28, 28);
+      ctx.fillStyle = '#ffe0bd'; ctx.fillRect(player.x - 10, player.y - 24, 20, 14);
+      ctx.fillStyle = '#ffd700'; ctx.fillRect(player.x - 12, player.y - 28, 24, 6);
+    }
+    if (player.atkAnim > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; const a = Math.atan2(player.dirY, player.dirX); ctx.beginPath(); ctx.arc(player.x, player.y, 44, a - 0.9, a + 0.9); ctx.stroke(); }
+    if (player.spinAnim > 0) { ctx.strokeStyle = '#66ccff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(player.x, player.y, 96, 0, Math.PI * 2); ctx.stroke(); }
+
+    for (const p of projectiles || []) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+    for (const pt of particles || []) { ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size); }
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = 'center';
+    for (const ft of floatTexts || []) {
+      ctx.font = `900 ${ft.size}px "Noto Sans TC", sans-serif`;
+      ctx.fillStyle = '#000'; ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.restore();
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(dt); render(); requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
